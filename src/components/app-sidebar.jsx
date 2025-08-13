@@ -42,6 +42,11 @@ const data = {
       icon: IconCalendar,
     },
     {
+      title: "My Schedule2",
+      url: "/schedule2",
+      icon: IconCalendar,
+    },
+    {
       title: "My Responses",
       url: "/responses",
       icon: IconListDetails,
