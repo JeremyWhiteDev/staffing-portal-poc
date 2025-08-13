@@ -16,9 +16,10 @@ import {
 
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Calendar } from "@/components/ui/calendar"; // shadcn calendar
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import {ChevronLeft, ChevronRight, Calendar as CalendarIcon} from "lucide-react";
+import {ChevronLeft, ChevronRight, Calendar as CalendarIcon, Clock} from "lucide-react";
 
 export default function MySchedulePage() {
     // Dialog open state + selected event info
@@ -31,10 +32,10 @@ export default function MySchedulePage() {
     const [events, setEvents] = useState([
         {
             id: 1,
-            title: "Not Available",
+            title: "Bonnaroo",
             allDay: true,
-            start: "2025-08-14",
-            end: "2025-08-17",
+            start: "2025-08-14T00:00:00",
+            end: "2025-08-17T00:00:00",
             color: "red",
             textColor: "white",
             className: "line-through",
@@ -42,7 +43,7 @@ export default function MySchedulePage() {
         },
         {
             id: 2,
-            title: "Event 2",
+            title: "Breakout Con",
             start: "2025-08-20T18:00:00",
             end: "2025-08-22T10:00:00",
             color: "blue",
@@ -52,19 +53,23 @@ export default function MySchedulePage() {
         },
         {
             id: 3,
-            title: "Event 3",
+            title: "Busy",
             start: "2025-08-19T07:00:00",
             end: "2025-08-19T10:00:00",
-            color: "blue",
+            color: "gray",
             textColor: "white",
             className: "line-through",
+            editable: true
         },
         {
             id: 4,
             title: "Busy",
             start: "2025-08-24T18:00:00",
             end: "2025-08-25T10:00:00",
-            classNames: ["line-through", "bg-red-900"]
+            color: "gray",
+            classNames: ["line-through", "bg-red-900"],
+            editable: true
+
         },
     ])
 
@@ -72,16 +77,17 @@ export default function MySchedulePage() {
     const [eventTitle, setEventTitle] = useState("");
     const [startDate, setStartDate] = useState();
     const [endDate, setEndDate] = useState();
+    const [isAllDay, setIsAllDay] = useState(false);
 
     // Handler for event click (Edit mode)
     function handleEventClick(info) {
         const event = info.event;
-        const isEventEditable = event.extendedProps?.editable !== false && event.editable !== false;
 
         setSelectedEvent(event);
         setIsEditMode(true);
-        setIsReadOnly(!isEventEditable);
+        setIsReadOnly(!event.durationEditable);
         setEventTitle(event.title);
+        setIsAllDay(event.allDay);
         setStartDate(event.start ? new Date(event.start) : new Date());
         setEndDate(event.end ? new Date(event.end) : new Date());
         setOpen(true);
@@ -93,10 +99,13 @@ export default function MySchedulePage() {
         const endDate = new Date(clickedDate);
         endDate.setHours(clickedDate.getHours() + 1); // Default to 1 hour duration
 
+        console.log('dateclick')
+
         setSelectedEvent(null);
         setIsEditMode(false);
         setIsReadOnly(false);
         setEventTitle("");
+        setIsAllDay(false);
         setStartDate(clickedDate);
         setEndDate(endDate);
         setOpen(true);
@@ -109,6 +118,7 @@ export default function MySchedulePage() {
             selectedEvent.setProp('title', eventTitle);
             selectedEvent.setStart(startDate);
             selectedEvent.setEnd(endDate);
+            selectedEvent.setAllDay(isAllDay);
         } else {
             // Create new event
             const calendarApi = calendarRef.current?.getApi();
@@ -118,7 +128,8 @@ export default function MySchedulePage() {
                     title: eventTitle,
                     start: startDate,
                     end: endDate,
-                    editable: true
+                    editable: true,
+                    allDay: isAllDay
                 };
                 calendarApi.addEvent(newEvent);
 
@@ -145,6 +156,8 @@ export default function MySchedulePage() {
         newDate.setMinutes(parseInt(minutes, 10));
         newDate.setSeconds(0);
 
+        console.log(newDate)
+
         setDateFunction(newDate);
     }
 
@@ -156,10 +169,40 @@ export default function MySchedulePage() {
 
     function formatDateTime(date) {
         if (!date) return "";
+        if (isAllDay) {
+            return new Intl.DateTimeFormat("en-US", {
+                dateStyle: "medium",
+            }).format(date);
+        }
         return new Intl.DateTimeFormat("en-US", {
             dateStyle: "medium",
             timeStyle: "short",
         }).format(date);
+    }
+
+    // Handle all day checkbox change
+    function handleAllDayChange(checked) {
+        setIsAllDay(checked);
+
+        if (checked) {
+            // Convert to all day - set times to start of day
+            const newStartDate = new Date(startDate);
+            newStartDate.setHours(0, 0, 0, 0);
+            setStartDate(newStartDate);
+
+            const newEndDate = new Date(endDate);
+            newEndDate.setHours(23, 59, 59, 999);
+            setEndDate(newEndDate);
+        } else {
+            // Convert from all day - set default times
+            const newStartDate = new Date(startDate);
+            newStartDate.setHours(9, 0, 0, 0); // 9 AM default
+            setStartDate(newStartDate);
+
+            const newEndDate = new Date(endDate);
+            newEndDate.setHours(10, 0, 0, 0); // 10 AM default (1 hour duration)
+            setEndDate(newEndDate);
+        }
     }
 
     return (
@@ -216,9 +259,33 @@ export default function MySchedulePage() {
                             )}
                         </div>
 
+                        {/* All Day Checkbox */}
+                        {!isReadOnly && (
+                            <div className="flex items-center space-x-2">
+                                <Checkbox
+                                    id="all-day"
+                                    checked={isAllDay}
+                                    onCheckedChange={handleAllDayChange}
+                                />
+                                <Label
+                                    htmlFor="all-day"
+                                    className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                                >
+                                    All day event
+                                </Label>
+                            </div>
+                        )}
+
+                        {/* All Day Display for Read Only */}
+                        {isReadOnly && isAllDay && (
+                            <div className="px-3 py-2 bg-muted rounded-md text-sm">
+                                <span className="font-medium">All day event</span>
+                            </div>
+                        )}
+
                         {/* Start Date & Time */}
                         <div className="space-y-2">
-                            <Label>Start Date & Time</Label>
+                            <Label>Start Date {isAllDay ? '' : '& Time'}</Label>
                             {isReadOnly ? (
                                 <div className="px-3 py-2 bg-muted rounded-md text-sm flex items-center gap-2">
                                     <CalendarIcon className="h-4 w-4" />
@@ -260,21 +327,21 @@ export default function MySchedulePage() {
                                             />
                                         </PopoverContent>
                                     </Popover>
-                                    <div className="flex items-center gap-2">
+                                    {!isAllDay && <div className="flex items-center gap-2">
                                         <Input
                                             type="time"
                                             value={getTimeString(startDate)}
                                             onChange={(e) => onTimeChange(e, startDate, setStartDate)}
                                             className="flex-1"
                                         />
-                                    </div>
+                                    </div>}
                                 </div>
                             )}
                         </div>
 
                         {/* End Date & Time */}
                         <div className="space-y-2">
-                            <Label>End Date & Time</Label>
+                            <Label>End Date {isAllDay ? '' : '& Time'}</Label>
                             {isReadOnly ? (
                                 <div className="px-3 py-2 bg-muted rounded-md text-sm flex items-center gap-2">
                                     <CalendarIcon className="h-4 w-4" />
@@ -316,14 +383,14 @@ export default function MySchedulePage() {
                                             />
                                         </PopoverContent>
                                     </Popover>
-                                    <div className="flex items-center gap-2">
+                                    {!isAllDay && <div className="flex items-center gap-2">
                                         <Input
                                             type="time"
                                             value={getTimeString(endDate)}
                                             onChange={(e) => onTimeChange(e, endDate, setEndDate)}
                                             className="flex-1"
                                         />
-                                    </div>
+                                    </div>}
                                 </div>
                             )}
                         </div>
@@ -446,7 +513,7 @@ function CustomToolbar({calendarRef}) {
                 <Button
                     size="sm"
                     variant="outline"
-                    onClick={() => changeView("dayGridMonth")}
+                    onClick={() => console.log('Add blackout days')}
                 >
                     Add Blackout Days
                 </Button>
