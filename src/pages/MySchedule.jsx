@@ -42,6 +42,36 @@ export default function MySchedulePage() {
             editable: false
         },
         {
+            id: 101,
+            title: "Bonnaroo load in",
+            start: "2025-08-14T05:00:00",
+            end: "2025-08-14T10:00:00",
+            color: "red",
+            textColor: "white",
+            className: "line-through",
+            editable: false
+        },
+        {
+            id: 102,
+            title: "Bonnaroo Sound Check",
+            start: "2025-08-14T14:00:00",
+            end: "2025-08-14T15:30:00",
+            color: "red",
+            textColor: "white",
+            className: "line-through",
+            editable: false
+        },
+        {
+            id: 103,
+            title: "Bonnaroo Show 1",
+            start: "2025-08-14T17:00:00",
+            end: "2025-08-14T19:30:00",
+            color: "red",
+            textColor: "white",
+            className: "line-through",
+            editable: false
+        },
+        {
             id: 2,
             title: "Breakout Con",
             start: "2025-08-20T18:00:00",
